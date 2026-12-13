@@ -5,28 +5,38 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-        ref: [main, fix/6612-dsh-install-paths]
+        os: [ubuntu-latest, windows-latest]
+        ref: [main, fix/6429-news-short-terminal]
     runs-on: ${{ matrix.os }}
     defaults:
       run:
         shell: bash
-        working-directory: extensions/dsh
     steps:
       - uses: actions/checkout@v4
         with:
           repository: zuhairkhalid229/deja-vu
           ref: ${{ matrix.ref }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-go@v5
         with:
-          node-version: 22
-      - name: Use the fix branch's new test file on base
+          go-version: '1.26.x'
+      - name: Use the fix branch's test file on base
         if: matrix.ref == 'main'
         run: |
-          git fetch origin fix/6612-dsh-install-paths
-          git checkout FETCH_HEAD -- test/win_paths.test.js
+          git fetch origin fix/6429-news-short-terminal
+          git checkout FETCH_HEAD -- cmd/deja/tui_test.go
       - run: git log -1 --format='%H %s'
-      - run: node --check index.js && node --check client.js
-      - name: npm test
+      - name: gofmt
+        if: matrix.ref != 'main'
+        run: test -z "$(gofmt -l cmd/deja/tui_news.go cmd/deja/tui_test.go)"
+      - name: go vet
+        if: matrix.ref != 'main'
+        run: go vet ./cmd/deja
+      - name: new test
         continue-on-error: ${{ matrix.ref == 'main' }}
-        run: npm test
+        run: go test -count=1 -run 'TestTUINewsShortTerminal|TestTUITinyTerminal|TestTUIWelcome' -v ./cmd/deja
+      - name: all cmd/deja TUI tests
+        if: matrix.ref != 'main'
+        run: go test -count=1 -timeout 20m -run 'TestTUI' ./cmd/deja
+      - name: go test ./cmd/deja
+        if: matrix.ref != 'main' && matrix.os == 'ubuntu-latest'
+        run: go test -count=1 -timeout 25m ./cmd/deja
