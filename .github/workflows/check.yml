@@ -26,7 +26,7 @@ jobs:
           git checkout FETCH_HEAD -- cmd/deja/tui_test.go
       - run: git log -1 --format='%H %s'
       - name: gofmt
-        if: matrix.ref != 'main'
+        if: matrix.ref != 'main' && matrix.os == 'ubuntu-latest'
         run: test -z "$(gofmt -l cmd/deja/tui_news.go cmd/deja/tui_test.go)"
       - name: go vet
         if: matrix.ref != 'main'
